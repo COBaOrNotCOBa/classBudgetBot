@@ -48,7 +48,9 @@ fun main() {
     val paymentPhone = System.getenv("PAYMENT_PHONE") ?: "+7XXXXXXXXXX"
     val paymentAccountRaw = System.getenv("PAYMENT_ACCOUNT") ?: "Реквизиты счета не заданы"
     val paymentAccount = paymentAccountRaw.replace("\\n", "\n")
-//    val paymentQrText = System.getenv("PAYMENT_QR_TEXT") ?: ""   // строка, по которой генерим QR
+
+    // Строка для QR. Рекомендуется формат ST00012 для переводов по реквизитам.
+    val paymentQrText = System.getenv("PAYMENT_QR_TEXT") ?: ""
 
     val sheetsConfig = SheetsConfig(
         spreadsheetId = spreadsheetId,
@@ -148,9 +150,11 @@ fun main() {
                     childrenService = childrenService,
                     paymentPhone = paymentPhone,
                     paymentAccount = paymentAccount,
+                    paymentQrText = paymentQrText,
                     withKeyboard = false
                 )
             }
+
 
             command("pay") {
                 val chatId = ChatId.fromId(message.chat.id)
@@ -356,13 +360,19 @@ fun main() {
                 val child = childrenService.getChildByParent(userId)
 
                 if (child != null) {
+                    // Уже есть привязка — просто информируем и выходим,
+                    // НИКАКОГО состояния не ставим и запрос админу не шлём.
                     bot.sendMessage(
                         chatId = chatId,
-                        text = "Ваш Telegram уже привязан к ребёнку: ${child.name}.\n" +
-                                "Если нужно добавить ещё одного ребёнка или изменить данные — опишите запрос, и администратор рассмотрит."
+                        text = buildString {
+                            appendLine("Ваш Telegram уже привязан к ребёнку: ${child.name}.")
+                            appendLine("Если нужно добавить ещё одного ребёнка или изменить данные, обратитесь к администратору.")
+                        }
                     )
+                    return@command
                 }
 
+                // Пользователь не привязан — запускаем сценарий запроса доступа
                 stateStore.setState(
                     userId,
                     RequestAccessState(step = RequestAccessStep.WAITING_FOR_MESSAGE)
@@ -370,12 +380,15 @@ fun main() {
 
                 bot.sendMessage(
                     chatId = chatId,
-                    text = "Пожалуйста, в одном сообщении укажите:\n" +
-                            "1) ФИ ребёнка (как в списке).\n" +
-                            "2) Ваши ФИО (как в квитанции/журнале).\n" +
-                            "3) Краткий комментарий, если нужно.\n\n" +
-                            "Пример:\n" +
-                            "\"Иванов Иван, мама Иванова Мария, 5Б, прошу привязать мой Telegram к ребёнку.\""
+                    text = buildString {
+                        appendLine("Пожалуйста, в одном сообщении укажите:")
+                        appendLine("1) ФИ ребёнка (как в списке).")
+                        appendLine("2) Ваши ФИО (как в квитанции/журнале).")
+                        appendLine("3) Краткий комментарий, если нужно.")
+                        appendLine()
+                        appendLine("Пример:")
+                        appendLine("\"Иванов Иван, мама Иванова Мария, 5Б, прошу привязать мой Telegram к ребёнку.\"")
+                    }
                 )
             }
 
@@ -1218,6 +1231,7 @@ fun main() {
                             childrenService = childrenService,
                             paymentPhone = paymentPhone,
                             paymentAccount = paymentAccount,
+                            paymentQrText = paymentQrText,
                             withKeyboard = true
                         )
                         return@text
@@ -1875,6 +1889,7 @@ private fun Bot.sendRequisitesForUser(
     childrenService: ChildrenService,
     paymentPhone: String,
     paymentAccount: String,
+    paymentQrText: String,
     withKeyboard: Boolean
 ) {
     val child = childrenService.getChildByParent(userId)
@@ -1903,7 +1918,7 @@ private fun Bot.sendRequisitesForUser(
 
     if (paymentAccount.isNotBlank()) {
         sb.appendLine()
-        sb.appendLine("На счёт (Сбербанк):")
+        sb.appendLine("На счёт / карту (Сбербанк):")
         sb.appendLine(paymentAccount)
     }
 
@@ -1915,11 +1930,27 @@ private fun Bot.sendRequisitesForUser(
     sb.appendLine()
     sb.appendLine("После перевода, пожалуйста, сообщите о платеже через команду /pay.")
 
+    // Сначала текст
     sendMessage(
         chatId = chatId,
         text = sb.toString(),
         replyMarkup = if (withKeyboard) parentKeyboard() else null
     )
+
+    // Затем QR (если задан)
+    if (paymentQrText.isNotBlank()) {
+        val qrFile = generateQrPng(paymentQrText)
+        try {
+            sendPhoto(
+                chatId = chatId,
+                photo = TelegramFile.ByFile(qrFile),
+                caption = "QR-код для перевода по реквизитам (не во всех банках QR обрабатывает).\n" +
+                        "Отсканируйте его в приложении банка, чтобы реквизиты подставились автоматически."
+            )
+        } finally {
+            qrFile.delete()
+        }
+    }
 }
 
 private fun Bot.sendHelpForUser(

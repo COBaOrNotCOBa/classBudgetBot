@@ -1,18 +1,20 @@
 plugins {
-    kotlin("jvm")
+    alias(libs.plugins.kotlinJvm)
     application
 }
 
 dependencies {
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinTest)
 
-    implementation("io.github.kotlin-telegram-bot.kotlin-telegram-bot:telegram:6.3.0")
+    implementation(libs.kotlinStdlib)
 
-    implementation("com.google.zxing:core:3.5.3")
-    implementation("com.google.zxing:javase:3.5.3")
+    implementation(libs.kotlinTelegramBot)
 
-    implementation("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(libs.zxingCore)
+    implementation(libs.zxingJavase)
+
+    implementation(libs.retrofit)
+    implementation(libs.okhttp)
 
     implementation(project(":core"))
 }
@@ -20,6 +22,7 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
 kotlin {
     jvmToolchain(21)
 }

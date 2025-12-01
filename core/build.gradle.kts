@@ -1,18 +1,21 @@
 plugins {
-    kotlin("jvm")
+    alias(libs.plugins.kotlinJvm)
 }
 
 dependencies {
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinTest)
 
-    implementation("com.google.api-client:google-api-client:2.6.0")
-    implementation("com.google.oauth-client:google-oauth-client-jetty:1.36.0")
-    implementation("com.google.apis:google-api-services-sheets:v4-rev20230815-2.0.0")
+    implementation(libs.kotlinStdlib)
+
+    implementation(libs.googleApiClient)
+    implementation(libs.googleSheets)
+    implementation(libs.googleAuthOauth2Http)
 }
 
 tasks.test {
     useJUnitPlatform()
 }
+
 kotlin {
     jvmToolchain(21)
 }

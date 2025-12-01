@@ -3,6 +3,7 @@ package bot
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -10,7 +11,9 @@ import javax.imageio.ImageIO
 fun generateQrPng(text: String): File {
     val size = 400
     val hints = mapOf(
-        EncodeHintType.CHARACTER_SET to "UTF-8"
+        EncodeHintType.CHARACTER_SET to "UTF-8",
+        EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, // средний уровень
+        EncodeHintType.MARGIN to 1
     )
 
     val writer = QRCodeWriter()
@@ -34,7 +37,6 @@ fun generateQrPng(text: String): File {
     }
     graphics.dispose()
 
-    // временный файл
     val file = File.createTempFile("class_budget_qr_", ".png")
     ImageIO.write(image, "png", file)
     return file
