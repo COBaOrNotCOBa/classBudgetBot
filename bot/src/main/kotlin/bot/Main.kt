@@ -179,7 +179,7 @@ fun main() {
 
                 bot.sendMessage(
                     chatId = chatId,
-                    text = "Введите сумму платежа в рублях (например, 1500 или 100)."
+                    text = "Введите сумму перевода в рублях (например, 1500 или 100)."
                 )
             }
 
@@ -533,7 +533,7 @@ fun main() {
                 if (allPayments.isEmpty()) {
                     bot.sendMessage(
                         chatId = chatId,
-                        text = "Платежей в таблице пока нет."
+                        text = "Переводов в таблице пока нет."
                     )
                     return@command
                 }
@@ -546,7 +546,7 @@ fun main() {
                 if (filtered.isEmpty()) {
                     bot.sendMessage(
                         chatId = chatId,
-                        text = "По тегу \"$tag\" платежей не найдено."
+                        text = "По тегу \"$tag\" переводов не найдено."
                     )
                     return@command
                 }
@@ -638,7 +638,7 @@ fun main() {
                     return@command
                 }
 
-                // Доходы (платежи) по тегу
+                // Доходы (переводы) по тегу
                 val allPayments = paymentService.getAllPayments()
                 val incomePayments = allPayments.filter { payment ->
                     payment.note?.contains(tag, ignoreCase = true) == true
@@ -657,7 +657,7 @@ fun main() {
                 if (incomePayments.isEmpty() && taggedExpenses.isEmpty()) {
                     bot.sendMessage(
                         chatId = chatId,
-                        text = "По тегу \"$tag\" нет ни платежей, ни расходов."
+                        text = "По тегу \"$tag\" нет ни переводов, ни расходов."
                     )
                     return@command
                 }
@@ -668,13 +668,13 @@ fun main() {
                 sb.appendLine("Сводный отчёт по тегу: \"$tag\"")
                 sb.appendLine()
 
-                sb.appendLine("Доходы (платежи): $totalIncome ₽")
+                sb.appendLine("Доходы (переводы): $totalIncome ₽")
                 sb.appendLine("Расходы: $totalExpense ₽")
                 sb.appendLine("Итог по тегу: $balance ₽")
                 sb.appendLine()
 
                 if (incomePayments.isNotEmpty()) {
-                    sb.appendLine("Платежи по детям:")
+                    sb.appendLine("Переводы по детям:")
                     val perChildIncome = incomePayments
                         .groupBy { it.childName }
                         .mapValues { (_, payments) ->
@@ -732,8 +732,8 @@ fun main() {
                 sb.appendLine("/debtors [порог] — показать детей с задолженностью (баланс < 0 и |баланс| ≥ порог).")
                 sb.appendLine("/remind_debtors [порог] — отправить напоминания родителям должников.")
                 sb.appendLine("/add_expense — пошагово добавить новый расход (описание, сумма, тег, дата).")
-                sb.appendLine("/collection_report <тег> — отчёт по сборам (только приход) по тегу из комментариев платежей.")
-                sb.appendLine("/collection_summary <тег> — сводка приход/расход по тегу (платежи vs расходы).")
+                sb.appendLine("/collection_report <тег> — отчёт по сборам (только приход) по тегу из комментариев переводов.")
+                sb.appendLine("/collection_summary <тег> — сводка приход/расход по тегу (переводы vs расходы).")
                 sb.appendLine("/pending_transfers — список переводов, ожидающих подтверждения (со строками листа).")
 
                 sb.appendLine()
@@ -746,7 +746,7 @@ fun main() {
                 sb.appendLine("/debug_expenses — показать, какие расходы и теги видит бот (первые 20).")
                 sb.appendLine("/cancel — сброс любого текущего сценария (pay, add_expense и др.).")
                 sb.appendLine("/class_balance — общий баланс класса по ячейке AL2 (итог по всем детям).")
-                sb.appendLine("/confirm_payment <строка> — пометить платёж в указанной строке листа приходов как подтверждённый (колонка статуса = OK).")
+                sb.appendLine("/confirm_payment <строка> — пометить перевод в указанной строке листа приходов как подтверждённый (колонка статуса = OK).")
                 sb.appendLine("/receipt  <строка> — получить кветанцию о переводе (колонка статуса = OK).")
 
                 sb.appendLine()
@@ -1813,7 +1813,7 @@ private fun Bot.sendBalanceForUser(
     val amount = balance.amount
     val textResp = when {
         amount > BigDecimal.ZERO ->
-            "Текущий баланс по ребёнку ${child.name}: +$amount ₽ (переплата)."
+            "Текущий баланс по ребёнку ${child.name}: +$amount ₽."
 
         amount < BigDecimal.ZERO ->
             "Текущий баланс по ребёнку ${child.name}: $amount ₽ (задолженность)."
@@ -1853,7 +1853,7 @@ private fun Bot.sendPaymentsForUser(
     if (payments.isEmpty()) {
         sendMessage(
             chatId = chatId,
-            text = "Для ребёнка ${child.name} пока нет зарегистрированных платежей.",
+            text = "Для ребёнка ${child.name} пока нет зарегистрированных переводов.",
             replyMarkup = if (withKeyboard) parentKeyboard() else null
         )
         return
@@ -1863,7 +1863,7 @@ private fun Bot.sendPaymentsForUser(
         .withZone(ZoneId.systemDefault())
 
     val sb = StringBuilder()
-    sb.appendLine("Платежи по ребёнку ${child.name}:")
+    sb.appendLine("Переводы по ребёнку ${child.name}:")
 
     payments.forEach { p ->
         val notePart = if (!p.note.isNullOrBlank()) " — ${p.note}" else ""
@@ -1928,7 +1928,7 @@ private fun Bot.sendRequisitesForUser(
     }
 
     sb.appendLine()
-    sb.appendLine("После перевода, пожалуйста, сообщите о платеже через команду /pay.")
+    sb.appendLine("После перевода, пожалуйста, сообщите через команду /pay.")
 
     // Сначала текст
     sendMessage(
