@@ -48,6 +48,7 @@ object ChildrenSheetColumns {
     const val PARENT_ID = 0
     const val CHILD_NAME = 1
     const val PARENT_NAME = 2
+    const val LAST_SEEN = 4
 }
 
 /**

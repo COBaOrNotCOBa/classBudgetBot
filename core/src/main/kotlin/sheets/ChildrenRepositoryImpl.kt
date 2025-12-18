@@ -2,6 +2,9 @@ package sheets
 
 import config.ChildrenSheetColumns
 import config.SheetsConfig
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 class ChildrenRepositoryImpl(
     private val sheetsClient: GoogleSheetsClientImpl,
@@ -113,4 +116,44 @@ class ChildrenRepositoryImpl(
 
         return true
     }
+
+    fun markParentSeen(parentId: Long, at: Instant) {
+        val spreadsheetId = config.spreadsheetId
+        val range = config.childrenRange // "ListOfChildren!A:D"
+        val sheetName = range.substringBefore("!")
+
+        val rows = sheetsClient.readRange(
+            spreadsheetId = spreadsheetId,
+            rangeA1 = range
+        )
+        if (rows.isEmpty()) return
+
+        // ищем строку по parentId в столбце A
+        val parentIdStr = parentId.toString()
+
+        val rowIndexZeroBased = rows
+            .drop(1) // пропускаем заголовок
+            .indexOfFirst { row ->
+                val cell = row.getOrNull(ChildrenSheetColumns.PARENT_ID)?.trim()
+                cell == parentIdStr
+            }.takeIf { it >= 0 } ?: return
+
+        // rowIndexZeroBased сейчас отсчитан от второй строки, учитываем заголовок
+        val absoluteRowIndex = rowIndexZeroBased + 1 // 0 — заголовок, 1 — первая строка данных
+
+        val timestamp = lastSeenFormatter.format(at)
+
+        sheetsClient.writeCell(
+            spreadsheetId = spreadsheetId,
+            sheetName = sheetName,
+            rowIndex = absoluteRowIndex,               // 0-based индекс строки
+            columnIndex = ChildrenSheetColumns.LAST_SEEN, // столбец D
+            value = timestamp
+        )
+    }
+
+
+    private val lastSeenFormatter: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss")
+            .withZone(ZoneId.systemDefault())
 }

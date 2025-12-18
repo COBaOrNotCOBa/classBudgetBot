@@ -8,6 +8,7 @@ import com.github.kotlintelegrambot.dispatcher.document
 import com.github.kotlintelegrambot.dispatcher.text
 import com.github.kotlintelegrambot.entities.ChatId
 import com.github.kotlintelegrambot.entities.KeyboardReplyMarkup
+import com.github.kotlintelegrambot.entities.Message
 import com.github.kotlintelegrambot.entities.TelegramFile
 import com.github.kotlintelegrambot.entities.keyboard.KeyboardButton
 import com.github.kotlintelegrambot.logging.LogLevel
@@ -32,10 +33,65 @@ import sheets.ChildrenRepositoryImpl
 import sheets.ExpensesRepositoryImpl
 import sheets.GoogleSheetsClientImpl
 import sheets.PaymentsRepositoryImpl
+import java.io.File
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+private val LOG_TIME_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        .withZone(ZoneId.systemDefault())
+
+private val usageLogFile = File("bot_usage.log")
+
+private fun logUserUsage(
+    tag: String,
+    message: Message,
+    childrenRepository: ChildrenRepositoryImpl
+) {
+    val now = Instant.now()
+    val from = message.from
+    val userId = from?.id
+    val username = from?.username
+    val fullName = listOfNotNull(from?.firstName, from?.lastName)
+        .joinToString(" ")
+        .ifBlank { null }
+
+    val chatId = message.chat.id
+
+    val line = buildString {
+        append("[")
+        append(LOG_TIME_FORMATTER.format(now))
+        append("] [")
+        append(tag)
+        append("] chatId=")
+        append(chatId)
+        append(" userId=")
+        append(userId)
+        append(" username=")
+        append(username)
+        append(" name=")
+        append(fullName)
+        append('\n')
+    }
+
+    runCatching {
+        usageLogFile.appendText(line)
+    }.onFailure {
+        println("Не удалось записать лог использования бота: ${it.message}")
+    }
+
+    // если знаем Telegram ID, пробуем пометить родителя в листе доступа
+    if (userId != null) {
+        runCatching {
+            childrenRepository.markParentSeen(userId, now)
+        }.onFailure {
+            println("Не удалось пометить parentId=$userId в ListOfChildren: ${it.message}")
+        }
+    }
+}
 
 fun main() {
     val token = System.getenv("TELEGRAM_BOT_TOKEN")
@@ -54,7 +110,7 @@ fun main() {
 
     val sheetsConfig = SheetsConfig(
         spreadsheetId = spreadsheetId,
-        childrenRange = "ListOfChildren!A:C",
+        childrenRange = "ListOfChildren!A:E",
         balancesRange = "Main!B:AL",
         incomeRange = "Ответы на форму (1)!A:H",
         expensesSheetName = "Main",
@@ -92,6 +148,7 @@ fun main() {
         dispatch {
 
             command("start") {
+                logUserUsage("command /start", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -115,6 +172,7 @@ fun main() {
             }
 
             command("balance") {
+                logUserUsage("command /balance", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -128,6 +186,7 @@ fun main() {
             }
 
             command("my_payments") {
+                logUserUsage("command /my_payments", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -141,6 +200,7 @@ fun main() {
             }
 
             command("requisites") {
+                logUserUsage("command /requisites", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -157,6 +217,7 @@ fun main() {
 
 
             command("pay") {
+                logUserUsage("command /pay", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -354,6 +415,7 @@ fun main() {
             }
 
             command("request_access") {
+                logUserUsage("command /request_access", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -768,6 +830,7 @@ fun main() {
             }
 
             command("class_balance") {
+                logUserUsage("command /class_balance", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -807,6 +870,7 @@ fun main() {
             }
 
             command("confirm_payment") {
+                logUserUsage("command /confirm_payment", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -894,6 +958,7 @@ fun main() {
             }
 
             command("pending_transfers") {
+                logUserUsage("command /pending_transfers", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -941,6 +1006,7 @@ fun main() {
             }
 
             command("receipt") {
+                logUserUsage("command /receipt", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@command
 
@@ -1146,6 +1212,7 @@ fun main() {
             }
 
             text {
+                logUserUsage("text", message, childrenRepository)
                 val chatId = ChatId.fromId(message.chat.id)
                 val userId = message.from?.id ?: return@text
                 val messageText = message.text ?: return@text
@@ -1287,7 +1354,7 @@ fun main() {
                                 if (amount == null || amount <= BigDecimal.ZERO) {
                                     bot.sendMessage(
                                         chatId = chatId,
-                                        text = "Не могу разобрать сумму. Введите положительное число, например 1500 или 1500.50."
+                                        text = "Не могу разобрать сумму. Введите положительное число, например 1500 или 100."
                                     )
                                     return@text
                                 }
@@ -1341,7 +1408,7 @@ fun main() {
                                         appendLine("Принято: перевод ${if (dest == DestinationType.PHONE) "по номеру телефона" else "на счёт"} в Сбербанк.")
                                         appendLine()
                                         appendLine("Хотите приложить квитанцию о переводе?")
-                                        appendLine("Отправьте «да» — чтобы загрузить файл (pdf или фото),")
+                                        appendLine("Отправьте «да» — чтобы загрузить файл pdf,")
                                         appendLine("или «-» — чтобы пропустить этот шаг.")
                                     }
                                 )
@@ -1461,7 +1528,7 @@ fun main() {
                                         if (state.receiptLink != null) {
                                             appendLine("Квитанция приложена.")
                                         }
-                                        appendLine("Ожидает подтверждения администратора.")
+                                        appendLine("Ожидает подтверждения.")
                                     }
                                 )
 
@@ -1569,7 +1636,7 @@ fun main() {
                                 bot.sendMessage(
                                     chatId = chatId,
                                     text = "Описание: $description\n" +
-                                            "Теперь отправьте общую сумму расхода в рублях (например, 3000 или 3000.50)."
+                                            "Теперь отправьте общую сумму расхода в рублях (например, 3000 или 50)."
                                 )
                             }
 
