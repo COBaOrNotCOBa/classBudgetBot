@@ -12,14 +12,14 @@ allprojects {
     }
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
 dependencies {
     testImplementation(libs.kotlinTest)
 }
 
 tasks.test {
     useJUnitPlatform()
-}
-
-kotlin {
-    jvmToolchain(21)
 }

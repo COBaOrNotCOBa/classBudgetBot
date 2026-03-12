@@ -210,7 +210,7 @@ fun main() {
                     childrenService = childrenService,
                     paymentPhone = paymentPhone,
                     paymentAccount = paymentAccount,
-                    paymentQrText = paymentQrText,
+//                    paymentQrText = paymentQrText,
                     withKeyboard = false
                 )
             }
@@ -1298,7 +1298,7 @@ fun main() {
                             childrenService = childrenService,
                             paymentPhone = paymentPhone,
                             paymentAccount = paymentAccount,
-                            paymentQrText = paymentQrText,
+//                            paymentQrText = paymentQrText,
                             withKeyboard = true
                         )
                         return@text
@@ -1956,7 +1956,7 @@ private fun Bot.sendRequisitesForUser(
     childrenService: ChildrenService,
     paymentPhone: String,
     paymentAccount: String,
-    paymentQrText: String,
+//    paymentQrText: String,
     withKeyboard: Boolean
 ) {
     val child = childrenService.getChildByParent(userId)
@@ -2005,19 +2005,19 @@ private fun Bot.sendRequisitesForUser(
     )
 
     // Затем QR (если задан)
-    if (paymentQrText.isNotBlank()) {
-        val qrFile = generateQrPng(paymentQrText)
-        try {
-            sendPhoto(
-                chatId = chatId,
-                photo = TelegramFile.ByFile(qrFile),
-                caption = "QR-код для перевода по реквизитам (не во всех банках QR обрабатывает).\n" +
-                        "Отсканируйте его в приложении банка, чтобы реквизиты подставились автоматически."
-            )
-        } finally {
-            qrFile.delete()
-        }
-    }
+//    if (paymentQrText.isNotBlank()) {
+//        val qrFile = generateQrPng(paymentQrText)
+//        try {
+//            sendPhoto(
+//                chatId = chatId,
+//                photo = TelegramFile.ByFile(qrFile),
+//                caption = "QR-код для перевода по реквизитам (не во всех банках QR обрабатывает).\n" +
+//                        "Отсканируйте его в приложении банка, чтобы реквизиты подставились автоматически."
+//            )
+//        } finally {
+//            qrFile.delete()
+//        }
+//    }
 }
 
 private fun Bot.sendHelpForUser(
