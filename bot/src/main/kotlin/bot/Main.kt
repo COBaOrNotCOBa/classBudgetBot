@@ -144,6 +144,7 @@ fun main() {
     val bot = bot {
         this.token = token
         logLevel = LogLevel.Network.Body
+        httpClientInterceptors = listOf(NetworkBackoffInterceptor())
 
         dispatch {
 
